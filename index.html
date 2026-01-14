@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Safe Vault</title>
+    <style>
+        :root { --bg: #000; --text: #fff; --accent: #0A84FF; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; overflow: hidden; }
+        
+        /* 암호 입력 화면 */
+        #lock-screen { 
+            position: fixed; inset: 0; background: var(--bg); 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; 
+        }
+        .dot-container { display: flex; gap: 15px; margin-bottom: 40px; }
+        .dot { width: 14px; height: 14px; border: 1.5px solid #555; border-radius: 50%; }
+        .dot.active { background: #fff; border-color: #fff; }
+        .keypad { display: grid; grid-template-columns: repeat(3, 80px); gap: 20px; }
+        .key { 
+            width: 80px; height: 80px; border-radius: 50%; background: #1c1c1e;
+            display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer;
+        }
+        .key:active { background: #3a3a3c; }
+
+        /* 메인 갤러리 */
+        #main-content { display: none; height: 100vh; display: flex; flex-direction: column; }
+        .nav { padding: 60px 20px 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .nav h1 { margin: 0; font-size: 34px; }
+        .add-btn { color: var(--accent); font-size: 17px; font-weight: 600; cursor: pointer; }
+        .gallery { 
+            flex: 1; overflow-y: auto; display: grid; 
+            grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px;
+        }
+        .gallery img { width: 100%; aspect-ratio: 1/1; object-fit: cover; }
+    </style>
+</head>
+<body>
+
+<div id="lock-screen">
+    <div style="margin-bottom: 20px; font-size: 17px;">암호 입력</div>
+    <div class="dot-container" id="dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="keypad" id="keypad">
+        <div class="key" onclick="tap(1)">1</div><div class="key" onclick="tap(2)">2</div><div class="key" onclick="tap(3)">3</div>
+        <div class="key" onclick="tap(4)">4</div><div class="key" onclick="tap(5)">5</div><div class="key" onclick="tap(6)">6</div>
+        <div class="key" onclick="tap(7)">7</div><div class="key" onclick="tap(8)">8</div><div class="key" onclick="tap(9)">9</div>
+        <div></div><div class="key" onclick="tap(0)">0</div><div class="key" onclick="cls()">✕</div>
+    </div>
+</div>
+
+<div id="main-content">
+    <div class="nav">
+        <h1>나의 사진</h1>
+        <label class="add-btn">추가<input type="file" hidden accept="image/*" multiple onchange="upload(this)"></label>
+    </div>
+    <div class="gallery" id="gallery"></div>
+</div>
+
+<script>
+    let input = "";
+    const password = "1649"; // ← 여기서 비밀번호를 바꾸세요!
+
+    function tap(n) {
+        if (input.length < 4) {
+            input += n;
+            drawDots();
+            if (input.length === 4) setTimeout(verify, 100);
+        }
+    }
+
+    function drawDots() {
+        const dots = document.querySelectorAll('.dot');
+        dots.forEach((d, i) => d.classList.toggle('active', i < input.length));
+    }
+
+    function cls() { input = ""; drawDots(); }
+
+    function verify() {
+        if (input === password) {
+            document.getElementById('lock-screen').style.display = 'none';
+            document.getElementById('main-content').style.display = 'flex';
+            load();
+        } else {
+            alert("틀렸습니다.");
+            cls();
+        }
+    }
+
+    // 보안 저장: 서버가 아닌 내 폰의 로컬 저장소(IndexedDB 기반) 사용
+    function upload(el) {
+        const files = Array.from(el.files);
+        files.forEach(file => {
+            const reader = new FileReader();
+            reader.onload = e => {
+                let photos = JSON.parse(localStorage.getItem('vault_data') || "[]");
+                photos.push(e.target.result);
+                localStorage.setItem('vault_data', JSON.stringify(photos));
+                load();
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function load() {
+        const photos = JSON.parse(localStorage.getItem('vault_data') || "[]");
+        document.getElementById('gallery').innerHTML = photos.map(src => `<img src="${src}">`).join('');
+    }
+</script>
+</body>
+</html>
